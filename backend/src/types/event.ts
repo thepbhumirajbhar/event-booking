@@ -52,3 +52,12 @@ export interface EventSearchFilters {
   minPriceCents?: number;
   maxPriceCents?: number;
 }
+
+export interface UpdateEventInput {
+  eventCode?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateTime?: Date;
+  priceCents?: number;
+}

@@ -44,4 +44,49 @@ export class EventController {
       next(err);
     }
   };
+
+    update = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const event = await this.eventService.updateEvent(
+        String(req.params.id),
+        req.body ?? {}
+      );
+      res.status(200).json({ event });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  addSeats = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const event = await this.eventService.addSeats(
+        String(req.params.id),
+        req.body?.seats
+      );
+      res.status(200).json({ event });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  remove = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      await this.eventService.deleteEvent(String(req.params.id));
+      res.status(204).send();
+    } catch (err) {
+      next(err);
+    }
+  };
 }

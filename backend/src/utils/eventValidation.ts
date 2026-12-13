@@ -5,6 +5,7 @@ import {
   EventCategory,
 } from "../types/event";
 import { EventSearchFilters } from "../types/event";
+import { UpdateEventInput } from "../types/event";
 
 
 
@@ -113,6 +114,51 @@ function parseOptionalPriceCents(
     );
   }
   return Math.round(num * 100);
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function assertValidUuid(value: string, field = "id"): string {
+  if (!UUID_REGEX.test(value)) {
+    throw new AppError(400, "VALIDATION_ERROR", `Invalid ${field}`);
+  }
+  return value;
+}
+
+export function parseUpdateEventInput(
+  raw: Record<string, unknown>
+): UpdateEventInput {
+  const data: UpdateEventInput = {};
+
+  if (raw.eventCode !== undefined) {
+    data.eventCode = requireNonEmptyString(raw.eventCode, "eventCode");
+  }
+  if (raw.name !== undefined) {
+    data.name = requireNonEmptyString(raw.name, "name");
+  }
+  if (raw.venue !== undefined) {
+    data.venue = requireNonEmptyString(raw.venue, "venue");
+  }
+  if (raw.category !== undefined) {
+    data.category = parseCategory(raw.category);
+  }
+  if (raw.dateTime !== undefined) {
+    data.dateTime = parseFutureDate(raw.dateTime);
+  }
+  if (raw.ticketPrice !== undefined) {
+    data.priceCents = parsePriceCents(raw.ticketPrice);
+  }
+
+  if (Object.keys(data).length === 0) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "At least one updatable field is required"
+    );
+  }
+
+  return data;
 }
 
 export function parseEventSearchQuery(
