@@ -1,7 +1,9 @@
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { config } from "../config";
 import { AppError } from "../errors/AppError";
-import { UserRepository } from "../repositories/userRepository";
-import { PublicUser, RegisterInput } from "../types/auth";
+import { toPublicUser, UserRepository } from "../repositories/userRepository";
+import { LoginInput, LoginResult, PublicUser, RegisterInput } from "../types/auth";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const SALT_ROUNDS = 10;
@@ -43,5 +45,37 @@ export class AuthService {
       passwordHash,
       role: "user",
     });
+  }
+
+  async login(input: LoginInput): Promise<LoginResult> {
+    const email =
+      typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    const password = typeof input.password === "string" ? input.password : "";
+
+    if (!EMAIL_REGEX.test(email) || !password) {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "Valid email and password are required"
+      );
+    }
+
+    const user = await this.userRepo.findByEmail(email);
+    if (!user) {
+      throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+    }
+
+    const matches = await bcrypt.compare(password, user.password_hash);
+    if (!matches) {
+      throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+    }
+
+    const token = jwt.sign(
+      { sub: user.id, email: user.email, role: user.role },
+      config.jwtSecret,
+      { expiresIn: "1h" }
+    );
+
+    return { token, user: toPublicUser(user) };
   }
 }

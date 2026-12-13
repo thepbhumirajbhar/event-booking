@@ -16,4 +16,17 @@ export class AuthController {
       next(err);
     }
   };
+
+  login = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const result = await this.authService.login(req.body ?? {});
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
 }

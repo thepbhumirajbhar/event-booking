@@ -22,3 +22,19 @@ export interface RegisterInput {
   email: unknown;
   password: unknown;
 }
+
+export interface LoginInput {
+  email: unknown;
+  password: unknown;
+}
+
+export interface AuthTokenPayload {
+  sub: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface LoginResult {
+  token: string;
+  user: PublicUser;
+}
