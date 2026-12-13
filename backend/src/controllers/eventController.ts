@@ -16,4 +16,32 @@ export class EventController {
       next(err);
     }
   };
+
+  list = async (
+    _req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const events = await this.eventService.listUpcoming();
+      res.status(200).json({ events });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  search = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const events = await this.eventService.searchEvents(
+        req.query as Record<string, unknown>
+      );
+      res.status(200).json({ events });
+    } catch (err) {
+      next(err);
+    }
+  };
 }

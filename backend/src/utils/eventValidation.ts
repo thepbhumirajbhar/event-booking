@@ -4,6 +4,9 @@ import {
   EVENT_CATEGORIES,
   EventCategory,
 } from "../types/event";
+import { EventSearchFilters } from "../types/event";
+
+
 
 function requireNonEmptyString(value: unknown, field: string): string {
   if (typeof value !== "string" || !value.trim()) {
@@ -81,4 +84,75 @@ export function parseCreateEventInput(raw: Record<string, unknown>): CreateEvent
     priceCents: parsePriceCents(raw.ticketPrice),
     seatsAvailable: parseWholeNumber(raw.seatsAvailable, "seatsAvailable", 0),
   };
+}
+
+
+function parseOptionalDate(value: unknown, field: string): Date | undefined {
+  if (value === undefined || value === "") return undefined;
+  if (typeof value !== "string") {
+    throw new AppError(400, "VALIDATION_ERROR", `Invalid ${field}`);
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new AppError(400, "VALIDATION_ERROR", `Invalid ${field}`);
+  }
+  return date;
+}
+
+function parseOptionalPriceCents(
+  value: unknown,
+  field: string
+): number | undefined {
+  if (value === undefined || value === "") return undefined;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      `${field} must be a non-negative number`
+    );
+  }
+  return Math.round(num * 100);
+}
+
+export function parseEventSearchQuery(
+  query: Record<string, unknown>
+): EventSearchFilters {
+  const qRaw = query.q ?? query.name;
+  const q = typeof qRaw === "string" && qRaw.trim() ? qRaw.trim() : undefined;
+  const venue =
+    typeof query.venue === "string" && query.venue.trim()
+      ? query.venue.trim()
+      : undefined;
+
+  const category =
+    query.category !== undefined && query.category !== ""
+      ? parseCategory(query.category)
+      : undefined;
+
+  const dateFrom = parseOptionalDate(query.dateFrom, "dateFrom");
+  const dateTo = parseOptionalDate(query.dateTo, "dateTo");
+  if (dateFrom && dateTo && dateFrom.getTime() > dateTo.getTime()) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "dateFrom cannot be after dateTo"
+    );
+  }
+
+  const minPriceCents = parseOptionalPriceCents(query.minPrice, "minPrice");
+  const maxPriceCents = parseOptionalPriceCents(query.maxPrice, "maxPrice");
+  if (
+    minPriceCents !== undefined &&
+    maxPriceCents !== undefined &&
+    minPriceCents > maxPriceCents
+  ) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "minPrice cannot exceed maxPrice"
+    );
+  }
+
+  return { q, venue, category, dateFrom, dateTo, minPriceCents, maxPriceCents };
 }

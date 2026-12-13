@@ -2,6 +2,7 @@ import { AppError } from "../errors/AppError";
 import { EventRepository } from "../repositories/eventRepository";
 import { PublicEvent } from "../types/event";
 import { parseCreateEventInput } from "../utils/eventValidation";
+import { parseEventSearchQuery } from "../utils/eventValidation";
 
 export class EventService {
   constructor(private readonly eventRepo: EventRepository) {}
@@ -19,5 +20,14 @@ export class EventService {
     }
 
     return this.eventRepo.create(data);
+  }
+
+  async listUpcoming(): Promise<PublicEvent[]> {
+    return this.eventRepo.findUpcoming();
+  }
+
+  async searchEvents(query: Record<string, unknown>): Promise<PublicEvent[]> {
+    const filters = parseEventSearchQuery(query);
+    return this.eventRepo.searchUpcoming(filters);
   }
 }

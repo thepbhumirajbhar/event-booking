@@ -1,5 +1,7 @@
 import { Pool } from "pg";
 import { CreateEventInput, EventRow, PublicEvent } from "../types/event";
+import { EventSearchFilters } from "../types/event";
+
 
 export function toPublicEvent(row: EventRow): PublicEvent {
   return {
@@ -43,5 +45,54 @@ export class EventRepository {
       ]
     );
     return toPublicEvent(result.rows[0]);
+  }
+
+    async findUpcoming(): Promise<PublicEvent[]> {
+    const result = await this.pool.query<EventRow>(
+      `SELECT * FROM events
+       WHERE date_time >= NOW()
+       ORDER BY date_time ASC`
+    );
+    return result.rows.map(toPublicEvent);
+  }
+
+  async searchUpcoming(filters: EventSearchFilters): Promise<PublicEvent[]> {
+    const conditions: string[] = ["date_time >= NOW()"];
+    const values: unknown[] = [];
+
+    const addParam = (val: unknown): string => {
+      values.push(val);
+      return `$${values.length}`;
+    };
+
+    if (filters.q) {
+      conditions.push(`name ILIKE '%' || ${addParam(filters.q)} || '%'`);
+    }
+    if (filters.venue) {
+      conditions.push(`venue ILIKE '%' || ${addParam(filters.venue)} || '%'`);
+    }
+    if (filters.category) {
+      conditions.push(`category = ${addParam(filters.category)}`);
+    }
+    if (filters.dateFrom) {
+      conditions.push(`date_time >= ${addParam(filters.dateFrom)}`);
+    }
+    if (filters.dateTo) {
+      conditions.push(`date_time <= ${addParam(filters.dateTo)}`);
+    }
+    if (filters.minPriceCents !== undefined) {
+      conditions.push(`price_cents >= ${addParam(filters.minPriceCents)}`);
+    }
+    if (filters.maxPriceCents !== undefined) {
+      conditions.push(`price_cents <= ${addParam(filters.maxPriceCents)}`);
+    }
+
+    const result = await this.pool.query<EventRow>(
+      `SELECT * FROM events
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY date_time ASC`,
+      values
+    );
+    return result.rows.map(toPublicEvent);
   }
 }

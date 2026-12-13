@@ -42,3 +42,13 @@ export interface CreateEventInput {
   priceCents: number;
   seatsAvailable: number;
 }
+
+export interface EventSearchFilters {
+  q?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateFrom?: Date;
+  dateTo?: Date;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+}
